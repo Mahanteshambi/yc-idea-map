@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>YC idea map</title>
+<meta name="description" content="Type a startup idea and see the closest of 6,368 companies in Y Combinator's public directory.">
+<meta property="og:title" content="Has YC already funded your idea?">
+<meta property="og:description" content="Type a startup idea and see the closest of 6,368 YC companies.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mahanteshambi.github.io/yc-idea-map/">
+<meta property="og:image" content="https://mahanteshambi.github.io/yc-idea-map/docs/preview.png">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 @font-face{font-family:IT;src:url(fonts/InterTight-Variable.ttf);font-weight:100 900}
 :root{--field:#1631e0;--ink:#070d3d;--hit:#ffe600;--paper:#fff;color-scheme:light}
@@ -28,6 +35,11 @@ form button{border:0;background:var(--ink);color:#fff;font:700 16px IT;height:10
 .r b{font-size:18px;line-height:1.2;font-weight:750;letter-spacing:-.01em;grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .r span{font-size:14px;color:#c3c9f4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .r:first-of-type{border:0}
+.share{display:flex;border-top:1px solid #2a3170}
+.share button{flex:1;height:48px;border:0;background:none;color:var(--hit);font:700 16px IT;cursor:pointer}
+.share button+button{border-left:1px solid #2a3170}
+.share button:disabled{opacity:.5;cursor:default}
+.share button:focus-visible{outline:3px solid var(--hit);outline-offset:-3px}
 #yr{position:fixed;left:14px;bottom:14px;right:14px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
 #yr>*{pointer-events:auto}
 #big{font-weight:850;font-size:64px;line-height:.85;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
@@ -37,6 +49,7 @@ form button{border:0;background:var(--ink);color:#fff;font:700 16px IT;height:10
 #note a{color:inherit}
 #msg{padding:9px 14px;background:var(--ink);font-weight:600}
 #msg:empty{display:none}
+@media(max-height:660px){body:not(.film) .r:nth-of-type(n+5){display:none}}
 @media(min-width:800px){#ui{width:430px;padding:28px}h1{font-size:30px;margin-bottom:16px}#yr{left:28px;right:28px;bottom:28px}#big{font-size:104px}#pct{font-size:20px}}
 .film h1,.film #ex,.film #note,.film #play,.film form button,.film #msg{display:none}
 .film #ui{top:176px;padding:0 54px 0 54px}

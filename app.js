@@ -1,4 +1,5 @@
 import { makeIndex, rank, makeEmbedder } from './search.js';
+import { MAX_IDEA, shareLink, ideaFromLink, shareImage } from './share.js';
 const $ = i => document.getElementById(i), FILM = new URLSearchParams(location.search).has('film');
 if (FILM) document.body.classList.add('film');
 const cv = $('c'), g = cv.getContext('2d'), DPR = FILM ? 2 : Math.min(2, devicePixelRatio || 1);
@@ -60,11 +61,29 @@ function row(c) {
   for (const [t, s] of [['b', c.p], ['span', c.n + (c.s === 'Active' ? '' : ' · ' + c.s.toLowerCase())], ['span', c.b]]) { const e = document.createElement(t); e.textContent = s; a.append(e); }
   return a;
 }
+function shareBar(r) {
+  // The image is drawn now, because phones only open the share sheet straight after a tap.
+  const bar = document.createElement('div'), link = shareLink(r.q); let file; bar.className = 'share';
+  const button = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => fn(b); bar.append(b); return b; };
+  const say = (b, text) => { const old = b.dataset.label ??= b.textContent; b.textContent = text; clearTimeout(b.timer); b.timer = setTimeout(() => { b.textContent = old; }, 1800); };
+  const save = b => { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9999); say(b, 'Saved'); };
+  const img = button('Save image', save); img.disabled = true;
+  button('Copy link', async b => { try { await navigator.clipboard.writeText(link); say(b, 'Copied'); } catch { say(b, 'Copy failed'); } });
+  shareImage(r, C).then(f => {
+    file = f; img.disabled = false;
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) {
+      img.textContent = 'Share';
+      img.onclick = async () => { try { await navigator.share({ files: [f], text: `"${r.q}": ${r.verdict}. Check your idea: ${link}` }); } catch (e) { if (e.name !== 'AbortError') save(img); } };
+    }
+  }).catch(e => { console.error(e); img.remove(); });
+  return bar;
+}
 let shown = '';
 function panel(r, n = 5, open = 1) {           // open 0..1 reveals rows one at a time
   const k = r ? Math.round(clamp(open) * n) : -1, key = r ? r.q + k : ''; if (key === shown) return; shown = key;
   $('res').replaceChildren(); if (!r) return;
   const v = document.createElement('div'); v.className = 'v'; v.textContent = r.verdict; $('res').append(v, ...r.top.slice(0, k).map(m => row(C[m.i])));
+  if (!FILM) $('res').append(shareBar(r));
 }
 function years() {
   const on = S.year !== null, y = Math.min(2026, Math.floor(on ? S.year : 0)), st = yearStats[y];
@@ -108,14 +127,17 @@ function live() {
   async function go(q) {
     q = q.trim(); if (!q) return; const me = ++turn; playing = 0; S.year = null; years(); $('play').textContent = 'Play the years';
     if (!embed) $('msg').textContent = 'Loading the search model, about 38 MB the first time…';
-    try { const r = await find(q); if (me !== turn) return; $('msg').textContent = ''; S.result = r; S.tip = undefined; $('ex').hidden = !!r && innerWidth < 800; panel(r); const [a, b] = flip(r.x, r.y), f = { x: S.x, y: S.y, z: S.z };
+    try { const r = await find(q); if (me !== turn) return; $('msg').textContent = ''; S.intro = 1; S.result = r; S.tip = undefined; $('ex').hidden = innerWidth < 800 || innerHeight < 760; panel(r); const [a, b] = flip(r.x, r.y), f = { x: S.x, y: S.y, z: S.z };
       tick(t => { const e = still ? 1 : ease(t / .9); S.x = f.x + (a * .6 - f.x) * e; S.y = f.y + (b * .6 - f.y) * e; S.z = f.z + (1.35 - f.z) * e; S.match = still ? 1 : clamp(t / 1.1); return S.match < 1; });
     } catch (e) { console.error(e); embed = undefined; $('msg').textContent = 'The search model did not load here. Try again, or open the page in Chrome or Safari.'; }
   }
+  $('q').maxLength = MAX_IDEA;
+  const fromLink = () => { const q = ideaFromLink(); if (q) { $('q').value = q; go(q); } };
+  addEventListener('hashchange', fromLink); fromLink();
   $('f').onsubmit = e => { e.preventDefault(); go($('q').value); };
   $('play').onclick = () => {
     if (playing) { playing = 0; S.year = null; years(); $('play').textContent = 'Play the years'; tick(() => false); return; }
-    playing = 1; turn++; S.result = null; S.tip = undefined; $('q').value = ''; $('ex').hidden = false; panel(null); Object.assign(S, { x: 0, y: 0, z: 1 }); $('play').textContent = 'Back to the full map';
+    playing = 1; turn++; S.intro = 1; S.result = null; S.tip = undefined; $('q').value = ''; $('ex').hidden = false; panel(null); Object.assign(S, { x: 0, y: 0, z: 1 }); $('play').textContent = 'Back to the full map';
     tick(t => { if (!playing) return false; S.year = Math.min(2027, 2005 + t * 1.6); years(); return S.year < 2027; });
   };
   const pts = new Map(); let moved = 0, gap = 0;

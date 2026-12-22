@@ -5,6 +5,7 @@
 ![Searching for "AI video editor" finds three companies with the same pitch](docs/screenshot.png)
 
 - **Search by meaning.** You get the five closest companies and a verdict: "Already funded", "Close, but not the same" or "Looks open".
+- **Share a result.** Save it as an image, or copy a link that reruns the search. The idea sits after the `#` in the link, which browsers don't send to the web server.
 - **Browse the map.** Each dot is a company, and similar pitches sit close together. Drag, zoom, and click a dot to see who it is.
 - **Play the years.** Add companies batch by batch from 2005, with the ones that mention AI in yellow.
 
@@ -35,6 +36,7 @@ Open http://localhost:8000. Opening `index.html` directly from disk won't work, 
 |---|---|
 | `index.html`, `app.js` | The page, the map and the year playback |
 | `search.js` | The in-browser model, scoring and verdicts |
+| `share.js` | The shareable link and image |
 | `data/` | Companies, their vectors, and the model |
 | `tools/build_data.py` | Rebuilds the data |
 
