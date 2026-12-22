@@ -6,7 +6,7 @@
 
 - **Search by meaning.** You get the five closest companies and a verdict: "Already funded", "Close, but not the same" or "Looks open".
 - **Share a result.** Save it as an image, or copy a link that reruns the search. The idea sits after the `#` in the link, which browsers don't send to the web server.
-- **Browse the map.** Each dot is a company, and similar pitches sit close together. Drag, zoom, and click a dot to see who it is.
+- **Browse the map in 3D.** Each dot is a company, and similar pitches sit close together. Drag to turn it, zoom in for names, and click a dot to see who it is. "Flat map" switches to the 2D version.
 - **Play the years.** Add companies batch by batch from 2005, with the ones that mention AI in yellow.
 
 **[Try it live](https://mahanteshambi.github.io/yc-idea-map/)**
@@ -29,13 +29,14 @@ Open http://localhost:8000. Opening `index.html` directly from disk won't work, 
 
 1. **Data.** `tools/build_data.py` downloads the company list from [yc-oss/api](https://github.com/yc-oss/api) and keeps the companies that have a pitch and a batch.
 2. **Meaning.** A small language model, all-MiniLM-L6-v2, turns each company's text into 384 numbers. It does this twice: once for the one-line pitch, and once for the pitch plus the start of the description.
-3. **Layout.** UMAP flattens those numbers to two dimensions, so similar companies land near each other. The area names on the map were placed by hand.
+3. **Layout.** UMAP squeezes those numbers down to three dimensions for the 3D view, and separately to two for the flat map, so similar companies land near each other. The area names were placed by hand on the flat map, and in 3D they follow the companies around them.
 4. **Search.** Your idea goes through the same model in the browser. The score is 70% closeness in meaning and 30% shared words, with rare words counting more. Without the second part, "Tinder for dogs" looks nearly identical to "Tinder for jobs".
 
 | File | What it does |
 |---|---|
 | `index.html`, `app.js` | The page, the map and the year playback |
 | `search.js` | The in-browser model, scoring and verdicts |
+| `space.js` | The 3D positions and camera |
 | `share.js` | The shareable link and image |
 | `data/` | Companies, their vectors, and the model |
 | `tools/build_data.py` | Rebuilds the data |
