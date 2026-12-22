@@ -1,6 +1,7 @@
 import { makeIndex, rank, makeEmbedder } from './search.js';
 import { MAX_IDEA, shareLink, ideaFromLink, shareImage } from './share.js';
 import { loadSpace, regionSpots, weighted, makeCamera, facing } from './space.js';
+import { SECTORS, sectorOf, sectorLabel } from './sectors.js';
 const $ = i => document.getElementById(i), FILM = new URLSearchParams(location.search).has('film');
 if (FILM) document.body.classList.add('film');
 const cv = $('c'), g = cv.getContext('2d'), DPR = FILM ? 2 : Math.min(2, devicePixelRatio || 1);
@@ -8,9 +9,9 @@ const REGIONS = [['Healthcare', -.69, -.39], ['Biotech', -.9, -.08], ['Insurance
   ['Video', .7, .53], ['Social and games', .78, .25], ['Education', .95, .05], ['Hiring', .67, -.19], ['Food', .56, -.5], ['Marketplaces', .33, -.33], ['Payments', .19, -.68], ['Accounting', -.1, -.28], ['Legal', -.25, .0], ['Sales', .36, -.05], ['Factories', -.27, .36]];
 const EX = ['AI video editor', 'Tinder for dogs', 'AI receptionist for dentists', 'umbrella sharing app'];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => 1 - (1 - clamp(x)) ** 3;
-let W, H, C = [], ix, embed, yearStats = {}, space = null, spots = [], PX, PY, PN;
+let W, H, C = [], ix, embed, yearStats = {}, sectorStats = SECTORS.map(() => ({})), space = null, spots = [], PX, PY, PN;
 // The whole picture is a function of S, so a film can step it frame by frame.
-const S = { x: 0, y: 0, z: 1, intro: 1, year: null, match: 0, labels: 1, result: null, d: 0, low: 0, cam: { yaw: .6, pitch: -.25, zoom: 1, t: [0, 0, 0] } };
+const S = { x: 0, y: 0, z: 1, intro: 1, year: null, match: 0, labels: 1, result: null, sector: null, d: 0, low: 0, cam: { yaw: .6, pitch: -.25, zoom: 1, t: [0, 0, 0] } };
 const lerp = (a, b, e) => a + (b - a) * e;   // S.d: 0 is the flat map, 1 is 3D
 
 function size() { W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
@@ -37,11 +38,12 @@ function draw() {
   const dim = S.result ? 1 - .55 * clamp(S.match * 2) : 1;
   for (const pass of [0, 1]) for (let i = 0; i < C.length; i++) {
     const c = C[i], h = hit.get(i); if ((h !== undefined) !== !!pass) continue;
-    let x = PX[i], y = PY[i], r = r0 * PN[i] ** 1.5, al = .86 * dim, col = '#fff'; const deep = clamp(PN[i] ** 3.2 * .75, .16, 1);
+    let x = PX[i], y = PY[i], r = r0 * PN[i] ** 1.5, al = .86 * dim, col = FILM ? '#fff' : SECTORS[c.k].color; const off = S.sector !== null && c.k !== S.sector; const deep = clamp(PN[i] ** 3.2 * .75, .16, 1);
     if (S.intro < 1) { const e = ease(S.intro * 1.7 - c.r * .7), a = c.r * 97, R = Math.max(W, H) * (.75 + c.r2 * .4); x += Math.cos(a) * R * (1 - e); y += Math.sin(a) * R * (1 - e); }
-    if (yr !== null) { const age = yr - (c.t + c.r * .22); if (age < 0) continue; const p = 1 - clamp(age / .3); r *= 1 + p * 1.9; al = c.a ? 1 : .7; if (c.a) { col = '#ffe600'; r *= 1.3; } }
+    if (yr !== null) { const age = yr - (c.t + c.r * .22); if (age < 0 || off) continue; col = '#fff'; const p = 1 - clamp(age / .3); r *= 1 + p * 1.9; al = c.a ? 1 : .7; if (c.a) { col = '#ffe600'; r *= 1.3; } }
     if (x < -9 || y < -9 || x > W + 9 || y > H + 9) continue;
-    if (S.d > 0) al *= lerp(1, deep, S.d);
+    if (off) { al *= .13; r *= .75; }
+    if (S.d > 0) al *= lerp(1, S.sector !== null && !off ? Math.max(.6, deep) : deep, S.d);
     if (h !== undefined) { r = r0 * PN[i] * (1 + 2.1 * ease(h)); al = 1; col = h > 0 ? '#ffe600' : '#fff'; }
     g.globalAlpha = al; g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
   }
@@ -49,7 +51,7 @@ function draw() {
   const close = S.d > .5 ? S.cam.zoom * 1.6 : S.z;
   if (close > 5 && yr === null) {                 // close up, dots get their names where there is room
     const fs = FILM ? 19 : 14, used = []; g.font = `700 ${fs}px IT`; g.textAlign = 'left'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#1631e0';
-    const order = [...hit.keys()], rest = []; for (let i = C.length - 1; i >= 0; i--) if (!hit.has(i)) rest.push(i);
+    const order = [...hit.keys()], rest = []; for (let i = C.length - 1; i >= 0; i--) if (!hit.has(i) && (S.sector === null || C[i].k === S.sector)) rest.push(i);
     if (S.d > .5) rest.sort((a, b) => PN[b] - PN[a]); order.push(...rest);
     for (const i of order) {
       const x = PX[i], y = PY[i]; if (S.d > .5 && PN[i] < .95) break; if (x < 4 || y < 0 || x > W - 40 || y > H) continue;
@@ -60,7 +62,7 @@ function draw() {
     g.globalAlpha = 1;
   } else if (S.labels > 0 && yr === null) {
     g.font = `700 ${clamp(W / 34, 13, 19)}px IT`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#1631e0'; g.fillStyle = '#fff';
-    g.globalAlpha = S.labels * (S.result && S.match > 0 ? .75 : 1);
+    g.globalAlpha = S.labels * (S.result && S.match > 0 ? .75 : 1) * (S.sector === null ? 1 : .5);
     const base = g.globalAlpha, fs = clamp(W / 34, 13, 19), cam = S.d > 0 ? camera(V) : null, used = [];
     const names = REGIONS.map(([t, a, b], i) => { let [x, y] = project(a, b, V), n = 1; if (cam) { const p = cam(...spots[i].slice(1)); x = lerp(x, p[0], S.d); y = lerp(y, p[1], S.d); n = lerp(1, p[2], S.d); } return [t, x, y, n]; }).sort((a, b) => b[3] - a[3]);
     for (const [t, x, y, n] of names) {
@@ -78,9 +80,13 @@ function draw() {
   }
   if (S.tip !== undefined && C[S.tip]) { const x = PX[S.tip], y = PY[S.tip]; g.strokeStyle = '#ffe600'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r0 + 6, 0, 7); g.stroke(); }
 }
-function row(c) {
+function row(c, full) {
   const a = document.createElement('a'); a.className = 'r'; a.href = 'https://www.ycombinator.com/companies/' + encodeURIComponent(c.u); a.target = '_blank'; a.rel = 'noopener';
   for (const [t, s] of [['b', c.p], ['span', c.n + (c.s === 'Active' ? '' : ' · ' + c.s.toLowerCase())], ['span', c.b]]) { const e = document.createElement(t); e.textContent = s; a.append(e); }
+  if (!FILM) {
+    const dot = document.createElement('i'); dot.style.background = SECTORS[c.k].color; dot.title = SECTORS[c.k].name; a.children[1].prepend(dot);
+    if (full) { const e = document.createElement('span'); e.className = 'sec'; e.textContent = sectorLabel(c.g); a.append(e); }
+  }
   return a;
 }
 function shareBar(r) {
@@ -108,9 +114,10 @@ function panel(r, n = 5, open = 1) {           // open 0..1 reveals rows one at 
   if (!FILM) $('res').append(shareBar(r));
 }
 function years() {
-  const on = S.year !== null, y = Math.min(2026, Math.floor(on ? S.year : 0)), st = yearStats[y];
+  const on = S.year !== null, y = Math.min(2026, Math.floor(on ? S.year : 0)), st = (S.sector === null ? yearStats : sectorStats[S.sector])[y];
   $('big').textContent = on ? y : ''; $('pct').replaceChildren();
-  if (on && st) { const i = document.createElement('i'); i.textContent = Math.round(st[1] / st[0] * 100) + '%'; $('pct').append(i, ' mention AI'); }
+  if (on && st) { const i = document.createElement('i'); const few = st[0] < 20;   // a percentage of a handful of companies would mislead
+    i.textContent = few ? `${st[1]} of ${st[0]}` : Math.round(st[1] / st[0] * 100) + '%'; $('pct').append(i, ' mention AI'); }
 }
 async function find(q) {
   embed ??= await makeEmbedder();
@@ -124,9 +131,9 @@ async function load() {
   size();
   const [c, v] = await Promise.all([fetch('data/companies.json').then(r => r.json()), fetch('data/vectors.bin').then(r => r.arrayBuffer()), document.fonts.load('700 16px IT')]);
   let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
-  C = c.map(o => ({ ...o, r: rnd(), r2: rnd() })); ix = makeIndex(C, new Int8Array(v)); PX = new Float32Array(C.length); PY = new Float32Array(C.length); PN = new Float32Array(C.length);
+  C = c.map(o => ({ ...o, r: rnd(), r2: rnd(), k: sectorOf(o.g) })); ix = makeIndex(C, new Int8Array(v)); PX = new Float32Array(C.length); PY = new Float32Array(C.length); PN = new Float32Array(C.length);
   if (!FILM) try { space = await loadSpace(C); spots = regionSpots(REGIONS, C, space); S.d = 1; } catch (e) { console.error(e); }
-  for (const o of C) { const y = Math.floor(o.t), k = yearStats[y] ??= [0, 0]; k[0]++; k[1] += o.a; }
+  for (const o of C) { const y = Math.floor(o.t); for (const all of [yearStats, sectorStats[o.k]]) { const k = all[y] ??= [0, 0]; k[0]++; k[1] += o.a; } }
 }
 const cache = {};
 export const demo = window.demo = {
@@ -153,6 +160,12 @@ function live() {
   tick((t, now) => { S.intro = still ? 1 : clamp(t / 1.8); turnBy(now); return S.intro < 1; });
   addEventListener('resize', () => { size(); draw(); });
   for (const e of EX) { const b = document.createElement('button'); b.textContent = e; b.onclick = () => { $('q').value = e; go(e); }; $('ex').append(b); }
+  // Legend: tap a sector to show only that one, tap it again for all.
+  const keys = SECTORS.map((s, k) => {
+    const b = document.createElement('button'), dot = document.createElement('i'), n = document.createElement('span'); dot.style.background = s.color; n.textContent = C.filter(c => c.k === k).length.toLocaleString('en');
+    b.append(dot, s.name, n); b.onclick = () => pickSector(S.sector === k ? null : k); $('key').append(b); return b;
+  });
+  const pickSector = k => { S.sector = k; keys.forEach((b, i) => { b.setAttribute('aria-pressed', i === k); b.classList.toggle('off', k !== null && i !== k); }); if (S.tip !== undefined) { S.tip = undefined; shown = ''; $('res').replaceChildren(); panel(S.result); } years(); draw(); };
   let turn = 0;
   async function go(q) {
     q = q.trim(); if (!q) return; const me = ++turn; playing = 0; S.year = null; years(); $('play').textContent = 'Play the years';
@@ -191,8 +204,8 @@ function live() {
   };
   cv.onpointerup = cv.onpointercancel = e => {
     pts.delete(e.pointerId); gap = 0; rest = performance.now() + 3000; if (moved > 8 || pts.size) return;
-    let best = 22, at; C.forEach((c, i) => { if (S.year !== null && c.t > S.year) return; const d = Math.hypot(PX[i] - e.clientX, PY[i] - e.clientY) / (S.d > .5 ? PN[i] ** 2 : 1); if (d < best) { best = d; at = i; } });
-    S.tip = at; if (at !== undefined) { shown = ''; $('res').replaceChildren(row(C[at])); } draw();
+    let best = 22, at; C.forEach((c, i) => { if ((S.year !== null && c.t > S.year) || (S.sector !== null && c.k !== S.sector)) return; const d = Math.hypot(PX[i] - e.clientX, PY[i] - e.clientY) / (S.d > .5 ? PN[i] ** 2 : 1); if (d < best) { best = d; at = i; } });
+    S.tip = at; if (at !== undefined) { shown = ''; $('res').replaceChildren(row(C[at], true)); } draw();
   };
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), e.clientX, e.clientY); rest = Math.max(rest, performance.now() + 1500); if (!playing) draw(); }, { passive: false });
 }
