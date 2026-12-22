@@ -1,0 +1,59 @@
+# YC idea map
+
+**Has Y Combinator already funded your idea?** Type a startup idea in plain words and see the closest companies in YC's public directory, on a map of 6,368 of them.
+
+![Searching for "AI video editor" finds three companies with the same pitch](docs/screenshot.png)
+
+- **Search by meaning.** You get the five closest companies and a verdict: "Already funded", "Close, but not the same" or "Looks open".
+- **Browse the map.** Each dot is a company, and similar pitches sit close together. Drag, zoom, and click a dot to see who it is.
+- **Play the years.** Add companies batch by batch from 2005, with the ones that mention AI in yellow.
+
+The search runs entirely in your browser. There is no server and no API key, and what you type is not sent anywhere.
+
+## Run it
+
+You need Python 3, or any other static file server.
+
+```bash
+git clone https://github.com/Mahanteshambi/yc-idea-map.git
+cd yc-idea-map
+python3 -m http.server 8000
+```
+
+Open http://localhost:8000. Opening `index.html` directly from disk won't work, because browsers block the data files. The first search loads about 38 MB of model and runtime files.
+
+## How the map is made
+
+1. **Data.** `tools/build_data.py` downloads the company list from [yc-oss/api](https://github.com/yc-oss/api) and keeps the companies that have a pitch and a batch.
+2. **Meaning.** A small language model, all-MiniLM-L6-v2, turns each company's text into 384 numbers. It does this twice: once for the one-line pitch, and once for the pitch plus the start of the description.
+3. **Layout.** UMAP flattens those numbers to two dimensions, so similar companies land near each other. The area names on the map were placed by hand.
+4. **Search.** Your idea goes through the same model in the browser. The score is 70% closeness in meaning and 30% shared words, with rare words counting more. Without the second part, "Tinder for dogs" looks nearly identical to "Tinder for jobs".
+
+| File | What it does |
+|---|---|
+| `index.html`, `app.js` | The page, the map and the year playback |
+| `search.js` | The in-browser model, scoring and verdicts |
+| `data/` | Companies, their vectors, and the model |
+| `tools/build_data.py` | Rebuilds the data |
+
+### Refresh the data
+
+```bash
+pip install onnxruntime "tokenizers<1" umap-learn numpy
+python tools/build_data.py
+```
+
+This changes the layout, so check the hand-placed area names (`REGIONS` in `app.js`) and update the data date in `index.html`.
+
+## Limits
+
+- "Looks open" means nothing close was found in the directory. It is not proof that nobody is building it.
+- The directory lists only publicly launched companies.
+- Profiles show what companies say today, not what they pitched when YC funded them. That includes the "mention AI" percentages.
+- The verdict can be too cautious. "AI receptionist for dentists" gets "Close, but not the same", although a listed company offers an AI phone platform for dentists.
+
+## Credits
+
+Company data comes from [yc-oss/api](https://github.com/yc-oss/api), an unofficial community project, as of 21 December 2026. Bundled third-party software, the model and the font are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+
+This project is not affiliated with or endorsed by Y Combinator.
