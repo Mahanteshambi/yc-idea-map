@@ -52,7 +52,7 @@ form button{border:0;background:var(--ink);color:#fff;font:700 16px IT;height:10
 #key button[aria-pressed=true] i{box-shadow:0 0 0 1.5px var(--ink)}
 .r i{width:9px;height:9px;margin-right:7px}
 .r .sec{grid-column:1/-1;margin-top:3px}
-#ctl{display:flex;gap:0 18px;flex-wrap:wrap}#ctl button{white-space:nowrap}#mode[hidden]{display:none}
+#ctl{display:flex;gap:0 18px;flex-wrap:wrap}#ctl button{white-space:nowrap}#mode[hidden],#hint[hidden]{display:none}#hint{align-self:center;font-size:14px;color:#cdd3ff}
 #big{font-weight:850;font-size:64px;line-height:.85;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 #pct{font-weight:750;font-size:17px;line-height:1.15;margin-top:8px}
 #pct i{font-style:normal;color:var(--hit)}
@@ -82,8 +82,8 @@ form button{border:0;background:var(--ink);color:#fff;font:700 16px IT;height:10
   <div id="msg" role="status"></div><div id="res"></div>
   <div id="ex"></div>
 </div>
-<div id="yr"><div id="key" role="group" aria-label="Filter by sector"></div><div><div id="big"></div><div id="pct"></div><div id="ctl"><button id="play">Play the years</button><button id="mode" hidden>Flat map</button></div></div>
+<div id="yr"><div id="key" role="group" aria-label="Filter by sector"></div><div><div id="big"></div><div id="pct"></div><div id="ctl"><button id="play">Play the years</button><button id="mode" hidden>Flat map</button><span id="hint" hidden>Drag to turn</span></div></div>
 <div id="note">Not affiliated with Y Combinator. Data: <a href="https://github.com/yc-oss/api">yc-oss/api</a>, 21 Dec 2026.</div></div>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=3169d120b9"></script>
 </body>
 </html>

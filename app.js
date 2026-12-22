@@ -1,7 +1,8 @@
-import { makeIndex, rank, makeEmbedder } from './search.js';
-import { MAX_IDEA, shareLink, ideaFromLink, shareImage } from './share.js';
-import { loadSpace, regionSpots, weighted, makeCamera, facing } from './space.js';
-import { SECTORS, sectorOf, sectorLabel } from './sectors.js';
+// Browsers keep files for 10 minutes on GitHub Pages. index.html loads this file as app.js?v=<version>, and the same
+// version goes on everything below, so nobody gets a mix of old and new files. tools/stamp.py updates the version.
+const V = new URL(import.meta.url).search;
+const [{ makeIndex, rank, makeEmbedder }, { MAX_IDEA, shareLink, ideaFromLink, shareImage }, { loadSpace, regionSpots, weighted, makeCamera, facing }, { SECTORS, sectorOf, sectorLabel }] =
+  await Promise.all(['search', 'share', 'space', 'sectors'].map(name => import(`./${name}.js${V}`)));
 const $ = i => document.getElementById(i), FILM = new URLSearchParams(location.search).has('film');
 if (FILM) document.body.classList.add('film');
 const cv = $('c'), g = cv.getContext('2d'), DPR = FILM ? 2 : Math.min(2, devicePixelRatio || 1);
@@ -30,11 +31,22 @@ function place(V) {
   }
 }
 
+// A faint globe around the dots, brighter at the front, so 3D reads as 3D even when nothing is moving.
+const RINGS = [-.8, -.4, 0, .4, .8].map(y => t => [Math.cos(t) * Math.sqrt(1 - y * y), y, Math.sin(t) * Math.sqrt(1 - y * y)])
+  .concat([0, 1, 2, 3].map(k => t => [Math.cos(t) * Math.cos(k * Math.PI / 4), Math.sin(t), Math.cos(t) * Math.sin(k * Math.PI / 4)]));
+function globe(V, R = 1.14, N = 48) {
+  const cam = camera(V); g.strokeStyle = '#fff'; g.lineWidth = 1.2;
+  for (const ring of RINGS) {
+    let a = cam(...ring(0).map(v => v * R));
+    for (let i = 1; i <= N; i++) { const b = cam(...ring(i / N * 2 * Math.PI).map(v => v * R)); g.globalAlpha = S.d * S.intro * clamp((b[2] - .7) * .55, .05, .42); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); a = b; }
+  }
+  g.globalAlpha = 1;
+}
 function draw() {
   const V = view(), r0 = clamp(Math.min(W, H) / 290, 1.3, 2.4) * Math.sqrt(lerp(S.z, S.cam.zoom, S.d)), yr = S.year, hit = new Map();
   if (S.result && S.match > 0) S.result.top.slice(0, S.rows || 5).forEach((m, k) => hit.set(m.i, clamp(S.match * 2.2 - k * .25)));
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#1631e0'; g.fillRect(0, 0, W, H);
-  place(V);
+  place(V); if (S.d > 0) globe(V);
   const dim = S.result ? 1 - .55 * clamp(S.match * 2) : 1;
   for (const pass of [0, 1]) for (let i = 0; i < C.length; i++) {
     const c = C[i], h = hit.get(i); if ((h !== undefined) !== !!pass) continue;
@@ -129,10 +141,10 @@ async function find(q) {
 }
 async function load() {
   size();
-  const [c, v] = await Promise.all([fetch('data/companies.json').then(r => r.json()), fetch('data/vectors.bin').then(r => r.arrayBuffer()), document.fonts.load('700 16px IT')]);
+  const [c, v] = await Promise.all([fetch('data/companies.json' + V).then(r => r.json()), fetch('data/vectors.bin' + V).then(r => r.arrayBuffer()), document.fonts.load('700 16px IT')]);
   let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
   C = c.map(o => ({ ...o, r: rnd(), r2: rnd(), k: sectorOf(o.g) })); ix = makeIndex(C, new Int8Array(v)); PX = new Float32Array(C.length); PY = new Float32Array(C.length); PN = new Float32Array(C.length);
-  if (!FILM) try { space = await loadSpace(C); spots = regionSpots(REGIONS, C, space); S.d = 1; } catch (e) { console.error(e); }
+  if (!FILM) try { space = await loadSpace(C, V); spots = regionSpots(REGIONS, C, space); S.d = 1; } catch (e) { console.error(e); }
   for (const o of C) { const y = Math.floor(o.t); for (const all of [yearStats, sectorStats[o.k]]) { const k = all[y] ??= [0, 0]; k[0]++; k[1] += o.a; } }
 }
 const cache = {};
@@ -181,7 +193,7 @@ function live() {
   addEventListener('hashchange', fromLink); fromLink();
   $('f').onsubmit = e => { e.preventDefault(); go($('q').value); };
   const home = () => { Object.assign(cam, { zoom: 1, t: [0, 0, 0], pitch: -.25 }); S.low = 0; rest = 0; };
-  const mode = $('mode'), modeName = () => { mode.textContent = S.d > .5 ? 'Flat map' : '3D map'; };
+  const mode = $('mode'), modeName = () => { mode.textContent = S.d > .5 ? 'Flat map' : '3D map'; $('hint').hidden = S.d <= .5; };
   if (space) { mode.hidden = false; modeName(); }
   mode.onclick = () => {
     const from = S.d, to = from > .5 ? 0 : 1; if (playing) { playing = 0; S.year = null; years(); $('play').textContent = 'Play the years'; }

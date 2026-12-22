@@ -2,8 +2,8 @@
 const PERSP = 3.2, SCALE = 20000;             // SCALE must match tools/build_data.py
 export const weighted = (at, pick, w = pick.map(() => 1)) => { const t = w.reduce((a, b) => a + b, 0); return [0, 1, 2].map(k => pick.reduce((s, i, j) => s + at[3 * i + k] * w[j], 0) / t); };
 
-export async function loadSpace(companies) {
-  const r = await fetch('data/layout3d.bin'); if (!r.ok) throw new Error('No 3D layout');
+export async function loadSpace(companies, version = '') {
+  const r = await fetch('data/layout3d.bin' + version); if (!r.ok) throw new Error('No 3D layout');
   const raw = new DataView(await r.arrayBuffer()), at = new Float32Array(raw.byteLength / 2);
   if (at.length !== companies.length * 3) throw new Error('The 3D layout does not match companies.json');
   for (let i = 0; i < at.length; i++) at[i] = raw.getInt16(2 * i, true) / SCALE;

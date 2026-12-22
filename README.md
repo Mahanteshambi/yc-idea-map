@@ -44,6 +44,14 @@ Open http://localhost:8000. Opening `index.html` directly from disk won't work, 
 | `data/` | Companies, their vectors, and the model |
 | `tools/build_data.py` | Rebuilds the data |
 
+### Publish a change
+
+```bash
+python3 tools/stamp.py
+```
+
+Run this before committing any change to the scripts or data. It puts a new version on the file links in `index.html`, so returning visitors get the update instead of files their browser saved earlier.
+
 ### Refresh the data
 
 ```bash
@@ -51,7 +59,7 @@ pip install onnxruntime "tokenizers<1" umap-learn numpy
 python tools/build_data.py
 ```
 
-This changes the layout, so check the hand-placed area names (`REGIONS` in `app.js`) and update the data date in `index.html`.
+This changes the layout, so check the hand-placed area names (`REGIONS` in `app.js`) and update the data date in `index.html`. Then run `tools/stamp.py`.
 
 ## Limits
 
