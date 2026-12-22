@@ -8,6 +8,8 @@
 - **Browse the map.** Each dot is a company, and similar pitches sit close together. Drag, zoom, and click a dot to see who it is.
 - **Play the years.** Add companies batch by batch from 2005, with the ones that mention AI in yellow.
 
+**[Try it live](https://mahanteshambi.github.io/yc-idea-map/)**
+
 The search runs entirely in your browser. There is no server and no API key, and what you type is not sent anywhere.
 
 ## Run it
@@ -52,8 +54,12 @@ This changes the layout, so check the hand-placed area names (`REGIONS` in `app.
 - Profiles show what companies say today, not what they pitched when YC funded them. That includes the "mention AI" percentages.
 - The verdict can be too cautious. "AI receptionist for dentists" gets "Close, but not the same", although a listed company offers an AI phone platform for dentists.
 
+## Licence
+
+The code in this repository is under the [MIT licence](LICENSE). Bundled third-party files and the company data keep their own terms, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+
 ## Credits
 
-Company data comes from [yc-oss/api](https://github.com/yc-oss/api), an unofficial community project, as of 21 December 2026. Bundled third-party software, the model and the font are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+Company data comes from [yc-oss/api](https://github.com/yc-oss/api), an unofficial community project, as of 21 December 2026.
 
 This project is not affiliated with or endorsed by Y Combinator.
